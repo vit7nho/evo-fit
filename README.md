@@ -9,6 +9,8 @@ Plataforma de acompanhamento de atividade física, nutrição e evolução pesso
 
 ![Sessão de treino no site do EvoFit (dados fictícios)](docs/img/sessao-de-treino.png)
 
+▶️ **[Vídeo de demonstração do app](https://youtu.be/31mYNeIIk-k)** (3 min, conta de demonstração com dados fictícios): login, Início pelo objetivo, Evolução, Meu Corpo 3D, histórico, treino série a série, plano de 10 km e o Assistente de IA.
+
 ## Sumário
 
 1. [Contexto e problema](#1-contexto-e-problema)
@@ -196,6 +198,8 @@ As seis fases estão concluídas, com três etapas entregues em parte (ver [Limi
 - **IA (Fase 4):** o Assistente responde a partir dos registros (“O que fiz na minha última sessão?”), diz “ainda não há registros” para quem não tem dados e só altera uma ficha ou cria uma meta depois do toque em Confirmar. Funciona com o Groq e o Gemini ou, sem IA externa, no modo demonstração, que passa nas 21 perguntas da avaliação automática.
 - **Nutrição e refinamento (Fase 5):** refeições, metas diárias com limites de segurança, peso e medidas com tendência, o site institucional (Lighthouse 100 em acessibilidade, boas práticas e SEO), exportação dos dados e exclusão da conta.
 - **Demonstração (Fase 6):** conta de demonstração com 8 semanas de dados terminando no dia (`python -m app.demo_seed`), testes de integração no emulador, APK de release assinado e as correções do piloto de usabilidade.
+
+**Próximo passo: um personal na palma da mão.** Transformar o Assistente num personal em tempo real, que acompanha cada série do treino, tira dúvidas de execução, comenta o resultado, pergunta se houve dor e ajusta a ficha junto com a pessoa. Ele usará as mesmas ferramentas e regras de hoje: responde com os dados reais e só muda a ficha depois da confirmação. Também estão previstos a hospedagem em nuvem, a integração contínua e os testes com usuários (ver [Limitações conhecidas](#16-limitações-conhecidas)).
 
 ## 13. Como executar
 
