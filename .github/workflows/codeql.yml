@@ -1,0 +1,38 @@
+# Análise estática de código e segurança com o CodeQL do GitHub (ADR-070).
+# Analisa a API (Python), o site (TypeScript) e os próprios workflows. O Dart do app
+# não é suportado pelo CodeQL: lá a análise estática é o `flutter analyze` do CI.
+# Os alertas aparecem na aba Security → Code scanning do repositório.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1" # toda segunda-feira, para pegar vulnerabilidades novas
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

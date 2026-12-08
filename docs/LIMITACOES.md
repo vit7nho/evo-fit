@@ -31,7 +31,7 @@ Situação em 2026-11-26 (etapa 6.5, ADR-069).
 ## 4. Operação e infraestrutura
 
 - **Sem servidor público:** a API roda no computador do desenvolvedor. O APK de demonstração aponta para `http://10.0.2.2:8000` (a máquina vista pelo emulador) e só essa variante libera HTTP; um APK para um servidor de verdade exige HTTPS (ADR-067).
-- **Sem integração contínua:** não há pipeline de CI/CD nem análise estática contínua (como o SonarQube). Os testes e o lint rodam por script, na máquina: `scripts/test-all.ps1` e `scripts/test-e2e.ps1`.
+- **CI/CD sem publicação:** desde a ADR-070 o GitHub Actions roda os testes, a análise estática (CodeQL) e gera o APK de teste, a imagem Docker da API e o build do site, mas não publica em servidor nenhum, porque não há servidor público. Os testes de integração no emulador (`scripts/test-e2e.ps1`) continuam só na máquina.
 - **Docker:** o `docker-compose.yml` existe, mas o Docker não estava disponível na máquina de desenvolvimento; tudo foi executado com o PostgreSQL 18 instalado localmente (`DB_MODE=local`, ADR-021).
 - **Limite de tentativas de login em memória:** vale por processo da API; reiniciar a API zera a contagem, e várias instâncias não compartilham o limite (ADR-022).
 - **Retenção:** os prazos de [SECURITY_PRIVACY](SECURITY_PRIVACY.md) §5 são uma proposta. Não há rotina automática que apague conversas antigas, registros da IA ou tokens vencidos.

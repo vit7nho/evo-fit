@@ -1,0 +1,145 @@
+# CI/CD do EvoFit (ADR-070).
+# CI: a cada push e pull request, roda as mesmas verificações do scripts/test-all.ps1
+#     (tokens, API, app e site) numa máquina limpa, com um PostgreSQL só para os testes.
+# CD: na main, depois de tudo passar, gera os pacotes de entrega (APK de teste, imagem
+#     Docker da API e build do site) e guarda o APK como artefato da execução.
+# Nenhum segredo é usado: os testes rodam com AI_PROVIDER=fake e um JWT_SECRET de teste.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tokens:
+    name: Tokens de design
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python scripts/generate_tokens.py --check
+
+  api:
+    name: API (ruff + pytest + cobertura)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: evofit
+          POSTGRES_PASSWORD: evofit_ci_only
+          POSTGRES_DB: evofit_test
+        ports:
+          - 5443:5432
+        options: >-
+          --health-cmd "pg_isready -U evofit -d evofit_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://evofit:evofit_ci_only@127.0.0.1:5443/evofit_test
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: services/api/pyproject.toml
+      - run: pip install -e ".[dev]" coverage
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Formatação (ruff format)
+        run: ruff format --check .
+      - name: Testes com cobertura
+        run: coverage run --source=app -m pytest
+      - name: Cobertura mínima de 75% no backend
+        run: coverage report --fail-under=75 --skip-covered
+
+  mobile:
+    name: App (format + analyze + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.8"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+  web:
+    name: Site (typecheck + lint + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  entrega:
+    name: Entrega (APK, imagem da API e build do site)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [tokens, api, mobile, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.8"
+          channel: stable
+          cache: true
+      - name: APK de teste (aponta para a API no emulador, 10.0.2.2:8000)
+        working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter build apk --debug
+      - uses: actions/upload-artifact@v5
+        with:
+          name: evofit-apk-${{ github.sha }}
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 30
+      - name: Imagem Docker da API
+        run: docker build -t evofit-api:${{ github.sha }} services/api
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build de produção do site
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build

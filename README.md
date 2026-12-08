@@ -2,6 +2,8 @@
 
 Plataforma de acompanhamento de atividade física, nutrição e evolução pessoal com IA contextual.
 
+[![CI/CD](https://github.com/vit7nho/evo-fit/actions/workflows/ci.yml/badge.svg)](https://github.com/vit7nho/evo-fit/actions/workflows/ci.yml) [![CodeQL](https://github.com/vit7nho/evo-fit/actions/workflows/codeql.yml/badge.svg)](https://github.com/vit7nho/evo-fit/actions/workflows/codeql.yml)
+
 **Projeto de TCC (Portfólio)** · Bacharelado em Engenharia de Software · Católica de Santa Catarina
 **Autor:** Vitor Santos · vitor00.santos@catolicasc.edu.br
 
@@ -137,6 +139,7 @@ Detalhes em [ARCHITECTURE](docs/ARCHITECTURE.md), modelo de dados em [DATA_MODEL
 | Site (`apps/web`) | Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 |
 | IA | Camada própria desacoplada do fornecedor, com ferramentas tipadas; adaptadores REST do Groq e do Google Gemini, em ordem configurável, e um modo demonstração por regras sem IA externa (ADR-056 a ADR-058) |
 | Testes e qualidade | pytest · Ruff · flutter_test · integration_test · flutter analyze · Vitest · ESLint |
+| CI/CD e análise estática | GitHub Actions · CodeQL (ADR-070) |
 | Infra local | Docker Compose ou PostgreSQL 18 local (`DB_MODE`) |
 | Identidade visual | `packages/design-tokens/tokens.json`, gerado para Dart e CSS |
 
@@ -156,7 +159,7 @@ Detalhes e pendências jurídicas em [SECURITY_PRIVACY](docs/SECURITY_PRIVACY.md
 
 ## 10. Metodologia e pacotes de entrega
 
-O desenvolvimento é **incremental**: cada fase termina com uma jornada demonstrável, os testes passando e a documentação atualizada. O backlog é priorizado em P0 (indispensável), P1 (importante) e P2 (desejável). As decisões técnicas são registradas como ADRs (NYGARD, 2011) em [DECISIONS](docs/DECISIONS.md) — 69 ao todo. Os commits seguem o padrão de commits convencionais (`feat:`, `test:`, ...).
+O desenvolvimento é **incremental**: cada fase termina com uma jornada demonstrável, os testes passando e a documentação atualizada. O backlog é priorizado em P0 (indispensável), P1 (importante) e P2 (desejável). As decisões técnicas são registradas como ADRs (NYGARD, 2011) em [DECISIONS](docs/DECISIONS.md) — 70 ao todo. Os commits seguem o padrão de commits convencionais (`feat:`, `test:`, ...).
 
 | Pacote | Conteúdo | Situação |
 |---|---|---|
@@ -187,7 +190,9 @@ São **1.080 testes automatizados** de API, app e site, todos passando em 2026-1
 .\scripts\test-e2e.ps1                 # app no emulador + API real (AI_PROVIDER=demo)
 ```
 
-Não há pipeline de integração contínua: os scripts rodam na máquina (ver [Limitações](#16-limitações-conhecidas)).
+**CI/CD no GitHub Actions** ([`ci.yml`](.github/workflows/ci.yml), ADR-070): a cada push e pull request, as mesmas verificações do `test-all.ps1` rodam numa máquina limpa, com um PostgreSQL 18 só para os testes e a cobertura do backend conferida (mínimo de 75%). Na `main`, depois de tudo passar, a etapa de entrega gera o APK de teste (guardado como artefato da execução), a imagem Docker da API e o build de produção do site.
+
+**Análise estática:** Ruff (API), `flutter analyze` (app) e ESLint com TypeScript estrito (site) no CI, e o **CodeQL** do GitHub ([`codeql.yml`](.github/workflows/codeql.yml)) procurando falhas de segurança e qualidade na API, no site e nos workflows, a cada push e toda semana. Os alertas ficam na aba *Security* do repositório.
 
 ## 12. Resultados atuais
 
@@ -199,7 +204,7 @@ As seis fases estão concluídas, com três etapas entregues em parte (ver [Limi
 - **Nutrição e refinamento (Fase 5):** refeições, metas diárias com limites de segurança, peso e medidas com tendência, o site institucional (Lighthouse 100 em acessibilidade, boas práticas e SEO), exportação dos dados e exclusão da conta.
 - **Demonstração (Fase 6):** conta de demonstração com 8 semanas de dados terminando no dia (`python -m app.demo_seed`), testes de integração no emulador, APK de release assinado e as correções do piloto de usabilidade.
 
-**Próximo passo: um personal na palma da mão.** Transformar o Assistente num personal em tempo real, que acompanha cada série do treino, tira dúvidas de execução, comenta o resultado, pergunta se houve dor e ajusta a ficha junto com a pessoa. Ele usará as mesmas ferramentas e regras de hoje: responde com os dados reais e só muda a ficha depois da confirmação. Também estão previstos a hospedagem em nuvem, a integração contínua e os testes com usuários (ver [Limitações conhecidas](#16-limitações-conhecidas)).
+**Próximo passo: um personal na palma da mão.** Transformar o Assistente num personal em tempo real, que acompanha cada série do treino, tira dúvidas de execução, comenta o resultado, pergunta se houve dor e ajusta a ficha junto com a pessoa. Ele usará as mesmas ferramentas e regras de hoje: responde com os dados reais e só muda a ficha depois da confirmação. Também estão previstos a hospedagem em nuvem e os testes com usuários (ver [Limitações conhecidas](#16-limitações-conhecidas)).
 
 ## 13. Como executar
 
@@ -251,7 +256,7 @@ docs/                   planejamento, decisões, avaliação, usabilidade e diag
 A lista completa, com o efeito de cada item e a decisão correspondente, está em [LIMITACOES](docs/LIMITACOES.md). As principais:
 
 - **Entregue em parte:** a avaliação da IA com os provedores reais parou nas cotas dos planos gratuitos (4.7); o catálogo de alimentos da TACO não foi importado (5.1); as sessões de usabilidade com 3 a 5 pessoas não foram feitas (5.7).
-- **Operação:** sem servidor público nem HTTPS (a API roda no computador; o APK de demonstração usa HTTP para o emulador); sem integração contínua; limite de login em memória; prazos de retenção não automatizados.
+- **Operação:** sem servidor público nem HTTPS (a API roda no computador; o APK de demonstração usa HTTP para o emulador), por isso o CI/CD entrega os pacotes mas não publica; limite de login em memória; prazos de retenção não automatizados.
 - **Validação:** conteúdo de exercícios, planos e metodologia do Meu Corpo sem revisão de profissionais; verificado no emulador Android (sem registro de teste em aparelho físico) e não testado no iOS; pendências jurídicas antes de um lançamento real.
 
 ## 17. Referências
