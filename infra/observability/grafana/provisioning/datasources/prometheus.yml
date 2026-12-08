@@ -1,0 +1,13 @@
+# Fonte de dados do painel: o Prometheus local (scripts/observability.ps1 define PROMETHEUS_URL).
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: evofit-prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 5s

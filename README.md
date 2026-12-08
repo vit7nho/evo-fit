@@ -140,6 +140,7 @@ Detalhes em [ARCHITECTURE](docs/ARCHITECTURE.md), modelo de dados em [DATA_MODEL
 | IA | Camada própria desacoplada do fornecedor, com ferramentas tipadas; adaptadores REST do Groq e do Google Gemini, em ordem configurável, e um modo demonstração por regras sem IA externa (ADR-056 a ADR-058) |
 | Testes e qualidade | pytest · Ruff · flutter_test · integration_test · flutter analyze · Vitest · ESLint |
 | CI/CD e análise estática | GitHub Actions · CodeQL (ADR-070) |
+| Observabilidade | Métricas Prometheus na API (`/metrics`) · Prometheus · Grafana · logs JSON com `request_id` (ADR-071) |
 | Infra local | Docker Compose ou PostgreSQL 18 local (`DB_MODE`) |
 | Identidade visual | `packages/design-tokens/tokens.json`, gerado para Dart e CSS |
 
@@ -159,7 +160,7 @@ Detalhes e pendências jurídicas em [SECURITY_PRIVACY](docs/SECURITY_PRIVACY.md
 
 ## 10. Metodologia e pacotes de entrega
 
-O desenvolvimento é **incremental**: cada fase termina com uma jornada demonstrável, os testes passando e a documentação atualizada. O backlog é priorizado em P0 (indispensável), P1 (importante) e P2 (desejável). As decisões técnicas são registradas como ADRs (NYGARD, 2011) em [DECISIONS](docs/DECISIONS.md) — 70 ao todo. Os commits seguem o padrão de commits convencionais (`feat:`, `test:`, ...).
+O desenvolvimento é **incremental**: cada fase termina com uma jornada demonstrável, os testes passando e a documentação atualizada. O backlog é priorizado em P0 (indispensável), P1 (importante) e P2 (desejável). As decisões técnicas são registradas como ADRs (NYGARD, 2011) em [DECISIONS](docs/DECISIONS.md) — 71 ao todo. Os commits seguem o padrão de commits convencionais (`feat:`, `test:`, ...).
 
 | Pacote | Conteúdo | Situação |
 |---|---|---|
@@ -194,6 +195,10 @@ São **1.080 testes automatizados** de API, app e site, todos passando em 2026-1
 
 **Análise estática:** Ruff (API), `flutter analyze` (app) e ESLint com TypeScript estrito (site) no CI, e o **CodeQL** do GitHub ([`codeql.yml`](.github/workflows/codeql.yml)) procurando falhas de segurança e qualidade na API, no site e nos workflows, a cada push e toda semana. Os alertas ficam na aba *Security* do repositório.
 
+**Observabilidade** (ADR-071): a API publica métricas no formato do Prometheus em `/metrics`: requisições por rota e status, tempo de resposta, logins recusados e, no assistente, respostas, erros, tempo, ferramentas consultadas, tokens e números não confirmados pelo guardrail. O `scripts/observability.ps1` sobe o Prometheus e o Grafana com o painel **EvoFit — API e assistente de IA** já configurado (`infra/observability`). Os logs continuam em JSON, com o `request_id` de cada requisição e sem dados sensíveis. As métricas não levam id, e-mail nem conteúdo.
+
+![Painel de observabilidade do EvoFit no Grafana](docs/img/observabilidade-grafana.png)
+
 ## 12. Resultados atuais
 
 As seis fases estão concluídas, com três etapas entregues em parte (ver [Limitações conhecidas](#16-limitações-conhecidas)). Os critérios de aceite das fases foram executados no emulador Android com a API real e contas novas:
@@ -226,7 +231,8 @@ apps/mobile/            app Flutter (Android)
 apps/web/               site institucional (Next.js)
 services/api/           API FastAPI + Alembic + testes
 packages/design-tokens/ identidade visual compartilhada (tokens.json)
-scripts/                dev-api, test-all, test-e2e, make-keystore, build-apk, generate_tokens, usability_report
+scripts/                dev-api, test-all, test-e2e, observability, make-keystore, build-apk, generate_tokens, usability_report
+infra/observability/    Prometheus e Grafana (configuração e painel)
 tools/body3d/           gerador do manequim 3D (GLB) do Meu Corpo
 docs/                   planejamento, decisões, avaliação, usabilidade e diagramas (docs/img)
 ```

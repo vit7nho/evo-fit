@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     # Versão vigente dos Termos de Uso e da Política de Privacidade aceitos no cadastro.
     terms_version: str = "2026-10"
 
+    # Observabilidade (ADR-071): `GET /metrics` no formato do Prometheus. Com um token,
+    # a rota exige `Authorization: Bearer <token>` (obrigatório fora da máquina local).
+    metrics_enabled: bool = True
+    metrics_token: SecretStr | None = None
+
     # IA (Fase 4, ADR-011/012). `fake` e `demo` (respostas por regras com os dados
     # reais, ADR-058) funcionam sem chave e sem custo; a chave do provedor real fica
     # só aqui no backend e nunca aparece em logs/repr.

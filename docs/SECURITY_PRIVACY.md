@@ -24,6 +24,7 @@
 - **Segredos:** apenas em variáveis de ambiente; `.env` no `.gitignore`; `.env.example` sem valores reais. O app e o site não recebem nenhuma chave de IA.
 - **Logs:** JSON estruturado com uma lista de campos removidos (senha e hash, tokens, `authorization`, chaves e segredos, notas, o texto livre das limitações e o conteúdo das mensagens; lista em `app/core/logging.py`). Os metadados de chamadas à IA registram tokens, latência e ferramentas usadas — **não** o conteúdo.
 - **Erros:** respostas sem *stack trace* fora de `development`.
+- **Métricas (ADR-071):** `GET /metrics` publica só contagens e tempos agregados por rota (o modelo da rota, como `/api/v1/goals/{goal_id}`, nunca o caminho com ids), status e ferramenta da IA; nenhum id, e-mail, corpo ou texto de mensagem vira rótulo, e nomes de ferramenta inventados pelo modelo viram `desconhecida`. Prometheus e Grafana ouvem só em `127.0.0.1`. Fora da máquina local, `METRICS_TOKEN` faz a rota exigir `Authorization: Bearer`.
 - **CORS:** só as origens configuradas (site e dev). O app mobile não depende de CORS.
 - **HTTPS** obrigatório fora do ambiente local: o APK de release só aceita HTTPS, a não ser na variante de demonstração local gerada com `-AllowHttp` (ADR-067). A hospedagem não foi feita.
 - **Criptografia em repouso:** na v1, depende do disco/volume do provedor. Os tokens de integrações externas (futuras) serão criptografados na aplicação (Fernet/AES-GCM, chave em variável de ambiente).

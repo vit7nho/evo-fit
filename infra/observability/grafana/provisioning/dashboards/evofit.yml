@@ -1,0 +1,11 @@
+# Carrega os painéis versionados em infra/observability/grafana/dashboards.
+apiVersion: 1
+
+providers:
+  - name: EvoFit
+    folder: EvoFit
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: ${EVOFIT_DASHBOARDS_DIR}

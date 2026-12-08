@@ -18,6 +18,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.core import metrics
 from app.integrations.ai.errors import InvalidModelOutput
 from app.integrations.ai.provider import LLMProvider, Message, ToolCall, ToolResult, Usage
 from app.integrations.ai.retry import complete_with_retry
@@ -78,6 +79,9 @@ def _execute(ctx: ToolContext, call: ToolCall, state: RunState) -> ToolResult:
     state.tools.append(
         ToolTrace(call.name, not result.is_error, round((time.perf_counter() - started) * 1000))
     )
+    # O nome vem do modelo: um nome inventado não vira uma série nova no Prometheus.
+    tool = call.name if call.name in registry.TOOLS else "desconhecida"
+    metrics.AI_TOOL_CALLS.labels(tool=tool, ok=str(not result.is_error).lower()).inc()
     return result
 
 
@@ -93,7 +97,44 @@ def run(
     state: RunState | None = None,
     sleep: Callable[[float], None] | None = None,
 ) -> RunResult:
+    """Uma resposta do assistente, com as métricas de tempo, resultado e tokens."""
     state = state if state is not None else RunState()
+    started = time.perf_counter()
+    outcome = "erro"
+    try:
+        result = _run(
+            provider,
+            ctx,
+            system=system,
+            history=history,
+            question=question,
+            max_tokens=max_tokens,
+            timeout_s=timeout_s,
+            state=state,
+            sleep=sleep,
+        )
+        outcome = "ok"
+        metrics.AI_UNVERIFIED_NUMBERS.inc(len(result.unverified))
+        return result
+    finally:
+        metrics.AI_ANSWERS.labels(outcome=outcome).inc()
+        metrics.AI_ANSWER_DURATION.observe(time.perf_counter() - started)
+        metrics.AI_TOKENS.labels(direction="entrada").inc(state.usage.input_tokens)
+        metrics.AI_TOKENS.labels(direction="saida").inc(state.usage.output_tokens)
+
+
+def _run(
+    provider: LLMProvider,
+    ctx: ToolContext,
+    *,
+    system: str,
+    history: list[Message],
+    question: str,
+    max_tokens: int,
+    timeout_s: float,
+    state: RunState,
+    sleep: Callable[[float], None] | None,
+) -> RunResult:
     messages = [*history, Message.user(question)]
     specs = registry.specs()
     # Tudo o que a rodada viu: a base da conferência dos números da resposta.

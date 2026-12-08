@@ -73,6 +73,17 @@ npm run dev
 
 Abra <http://localhost:3000>.
 
+## 5. Painel de observabilidade (opcional, para a banca)
+
+Com a API rodando, em outro terminal:
+
+```powershell
+cd C:\Users\vitor.santos\Documents\desck\evofit
+.\scripts\observability.ps1            # a primeira vez: .\scripts\observability.ps1 -Install
+```
+
+Abrem duas janelas (Prometheus e Grafana). O painel **EvoFit — API e assistente de IA** fica em <http://127.0.0.1:3001>, sem login: requisições por minuto, tempo de resposta, erros, logins recusados e o uso da IA, atualizando a cada 5 s. As métricas cruas ficam em <http://localhost:8000/metrics>. Para encerrar: `.\scripts\observability.ps1 -Stop`.
+
 ## Conta de demonstração (para apresentar)
 
 Com o banco ligado, na pasta `evofit\services\api`:

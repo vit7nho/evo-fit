@@ -8,6 +8,7 @@ from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.core.metrics import MetricsMiddleware, metrics_endpoint
 from app.core.middleware import RequestContextMiddleware
 from app.modules.auth.rate_limit import RateLimiter
 from app.modules.exercises.seed import IMAGES_DIR, IMAGES_URL
@@ -43,6 +44,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
             expose_headers=["X-Request-ID"],
         )
+    if settings.metrics_enabled:
+        # Por dentro do RequestContextMiddleware: um erro não tratado já chega aqui como 500.
+        app.add_middleware(MetricsMiddleware)
+        token = settings.metrics_token.get_secret_value() if settings.metrics_token else None
+        app.add_route("/metrics", metrics_endpoint(token), methods=["GET"], include_in_schema=False)
     # Adicionado por último = mais externo: o request_id existe para todos os demais.
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)

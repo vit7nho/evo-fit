@@ -32,6 +32,7 @@ Situação em 2026-11-26 (etapa 6.5, ADR-069).
 
 - **Sem servidor público:** a API roda no computador do desenvolvedor. O APK de demonstração aponta para `http://10.0.2.2:8000` (a máquina vista pelo emulador) e só essa variante libera HTTP; um APK para um servidor de verdade exige HTTPS (ADR-067).
 - **CI/CD sem publicação:** desde a ADR-070 o GitHub Actions roda os testes, a análise estática (CodeQL) e gera o APK de teste, a imagem Docker da API e o build do site, mas não publica em servidor nenhum, porque não há servidor público. Os testes de integração no emulador (`scripts/test-e2e.ps1`) continuam só na máquina.
+- **Observabilidade local:** o Prometheus e o Grafana (ADR-071) rodam na máquina de desenvolvimento, junto com a API; não há alertas configurados e a retenção é de 15 dias. Num servidor, a mesma configuração (`infra/observability`) serve, com `METRICS_TOKEN` definido.
 - **Docker:** o `docker-compose.yml` existe, mas o Docker não estava disponível na máquina de desenvolvimento; tudo foi executado com o PostgreSQL 18 instalado localmente (`DB_MODE=local`, ADR-021).
 - **Limite de tentativas de login em memória:** vale por processo da API; reiniciar a API zera a contagem, e várias instâncias não compartilham o limite (ADR-022).
 - **Retenção:** os prazos de [SECURITY_PRIVACY](SECURITY_PRIVACY.md) §5 são uma proposta. Não há rotina automática que apague conversas antigas, registros da IA ou tokens vencidos.
